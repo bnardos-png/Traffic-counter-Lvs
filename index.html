@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Traffic counter</title>
-<meta name="claude:search" content="A mobile tally counter for classified manual traffic counts: the counter taps a large button for each vehicle class as vehicles pass, for one or both directions, and the counts are kept in 15-minute intervals. Results show by interval and hour and export as CSV. The road is picked from a list of project roads or typed in. Also known as a traffic count app, vehicle tally sheet or classified count clicker.">
+<meta name="claude:search" content="A mobile tally counter for classified manual traffic counts: the counter taps a large button for each vehicle class as vehicles pass, for one or both directions, with all buttons on one screen. Counts are kept in 15-minute intervals, can be paused and continued, saved as a count file and reopened, and results are sent by WhatsApp or exported as CSV. Also known as a traffic count app, vehicle tally sheet or classified count clicker.">
 <meta name="theme-color" content="#00a86b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -14,10 +14,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#f2f5f3);--soft:light-dark(#5b615e,#a9b5af);--line:light-dark(#d9dedb,#1f3a2e);
---em:#00a86b;--emt:light-dark(#e3f6ee,#0b3324);--pk:light-dark(#ffd6e0,#4a2430);--pki:light-dark(#7a1f38,#ffd6e0);--tk:light-dark(#1b1b1b,#e9ecea);--tki:light-dark(#ffffff,#0b0b0b);--nm:light-dark(#f4f4f4,#12241c)}
+--em:#00a86b;--emt:light-dark(#e3f6ee,#0b3324);--pk:light-dark(#ffd6e0,#4a2430);--pki:light-dark(#7a1f38,#ffd6e0);--tk:light-dark(#1b1b1b,#e9ecea);--tki:light-dark(#ffffff,#0b0b0b);--nm:light-dark(#f4f4f4,#12241c);--rk:#123f8f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body.counting{overflow:hidden;overscroll-behavior:none}
 button,input,select{font:inherit;color:inherit}
 h1,h2{line-height:1.05;margin:0}
 .hide{display:none!important}
@@ -27,12 +28,16 @@ h1,h2{line-height:1.05;margin:0}
 <body>
 
 <style>
-header{background:var(--em);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
-header h1{font-size:20px;font-weight:800}
-#hdrInfo{font-size:13px;text-align:right;line-height:1.25}
+header{background:var(--em);color:#fff;padding:6px 12px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+.brand{display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:10px;padding:3px 7px 2px;flex:none}
+.brand img{width:30px;height:30px;display:block}
+.brand span{font-size:9px;font-weight:800;letter-spacing:.06em;color:var(--rk);line-height:1.1}
+header h1{font-size:19px;font-weight:800;flex:1}
+#hdrInfo{font-size:12px;text-align:right;line-height:1.25}
 #hdrInfo b{font-size:15px}
 </style>
-<header>
+<header id="hdr">
+  <div class="brand"><img alt="Rankin logo" src="data:image/png;base64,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"><span>RANKIN</span></div>
   <h1 id="hdrTitle">Traffic counter</h1>
   <div id="hdrInfo"></div>
 </header>
@@ -42,7 +47,7 @@ main{max-width:760px;margin:0 auto;padding:14px}
 .card{border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 input[type=text],input[type=date],select{width:100%;font-size:16px;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
-input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--em);outline-offset:2px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:4px}
 .seg button{min-height:52px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
@@ -55,17 +60,20 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-off
 #saved h2{font-size:18px;margin-bottom:6px}
 .sv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .sv div{flex:1 1 200px}
-.sv .acts{display:flex;gap:6px;flex:0 0 auto}
+.sv .acts{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.filebtn{display:flex;align-items:center;justify-content:center;min-height:48px;border:2px dashed var(--em);border-radius:12px;font-weight:800;color:var(--ink);cursor:pointer;margin-top:8px}
 </style>
 <main id="vSetup">
   <div class="card">
     <h2 style="font-size:28px;font-weight:800">Start a count</h2>
-    <p class="note" style="margin:6px 0 0">Every tap is saved on this phone straight away. Counts are kept in 15-minute intervals by the clock.</p>
+    <p class="note" style="margin:6px 0 0">One count = one station for one day. Every tap is saved on this phone straight away.</p>
     <div class="row2">
       <div><label for="fStation">Station code</label><input type="text" id="fStation" placeholder="TC-01" autocomplete="off"></div>
       <div><label for="fDate">Date</label><input type="date" id="fDate"></div>
     </div>
-    <label for="fRoadSel">Road</label><select id="fRoadSel"><option value="">Select the road…</option></select><input type="text" id="fRoad" class="hide" placeholder="Type the road name" autocomplete="off" style="margin-top:8px"><label for="fLoc">Location detail (optional)</label><input type="text" id="fLoc" placeholder="mid-block near Ch 0+200, opposite the school" autocomplete="off">
+    <label for="fRoadSel">Road</label><select id="fRoadSel"><option value="">Select the road…</option></select>
+    <input type="text" id="fRoad" class="hide" placeholder="Type the road name" autocomplete="off" style="margin-top:8px">
+    <label for="fLoc">Location detail (optional)</label><input type="text" id="fLoc" placeholder="mid-block near Ch 0+200, opposite the school" autocomplete="off">
     <label for="fCounter">Counter's name</label><input type="text" id="fCounter" autocomplete="off">
     <label>Directions counted on this phone</label>
     <div class="seg" id="segMode">
@@ -74,49 +82,55 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-off
     </div>
     <p class="note" style="margin:6px 0 0">Busy road: one counter per direction. Quiet road: one counter can do both.</p>
     <div class="row2">
-      <div><label for="fDirA" id="lDirA">Direction</label><input type="text" id="fDirA" placeholder="towards CBD" autocomplete="off"></div>
-      <div id="wDirB" class="hide"><label for="fDirB">Direction 2</label><input type="text" id="fDirB" placeholder="away from CBD" autocomplete="off"></div>
+      <div><label for="fDirA" id="lDirA">Direction</label><input type="text" id="fDirA" placeholder="towards town centre" autocomplete="off"></div>
+      <div id="wDirB" class="hide"><label for="fDirB">Direction 2</label><input type="text" id="fDirB" placeholder="away from town centre" autocomplete="off"></div>
     </div>
     <label class="chk"><input type="checkbox" id="fMoto"> Count motorcycles too (extra button)</label>
     <button class="big" id="btnStart" type="button">Start counting</button>
   </div>
   <div class="card" id="saved"></div>
+  <div class="card">
+    <h2 style="font-size:18px">Open a count file</h2>
+    <p class="note" style="margin:4px 0 0">Load a count saved with "Save count file" – on this phone or another one – and carry on counting into it.</p>
+    <label class="filebtn" for="fFile">Choose count file (.json)</label>
+    <input type="file" id="fFile" accept=".json,application/json" class="hide">
+  </div>
 </main>
 
 <style>
-#vCount{max-width:760px;margin:0 auto;padding:10px 10px 96px}
-.ivbar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 4px 10px;font-size:14px}
-.ivbar b{font-size:20px}
-.dirhead{display:grid;gap:8px;margin-bottom:6px;font-weight:800;font-size:14px;text-align:center}
-.grp{font-size:12px;font-weight:700;color:var(--soft);margin:10px 4px 4px}
-.grid{display:grid;gap:8px}
-.t{position:relative;border:0;border-radius:14px;min-height:72px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.t .n{font-size:15px;font-weight:700;line-height:1.15}
-.t .c{font-size:30px;font-weight:800;line-height:1;align-self:flex-end}
-.t .d{position:absolute;left:10px;bottom:8px;font-size:12px;opacity:.75}
+#vCount{max-width:760px;margin:0 auto;padding:6px 8px 0;display:flex;flex-direction:column}
+.ivbar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 4px 6px;font-size:13px}
+.ivbar b{font-size:18px}
+.dirhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:4px;font-weight:800;font-size:13px;text-align:center}
+#pad{display:grid;gap:6px;flex:1;min-height:0}
+.t{position:relative;border:0;border-radius:12px;padding:4px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;text-align:left;min-height:44px}
+.t .lab{display:flex;flex-direction:column;line-height:1.1}
+.t .n{font-size:14px;font-weight:700}
+.t .d{font-size:11px;opacity:.75}
+.t .c{font-size:26px;font-weight:800;line-height:1;flex:none}
 .t.light{background:var(--emt);color:var(--ink);border:2px solid var(--em)}
 .t.bus{background:var(--pk);color:var(--pki)}
 .t.truck{background:var(--tk);color:var(--tki)}
 .t.nmt{background:var(--nm);color:var(--ink);border:2px dashed var(--line)}
-.t:active{transform:scale(.97)}
-.flash{animation:fl .25s}
-@keyframes fl{from{filter:brightness(1.35)}to{filter:none}}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;z-index:6}
-.bar button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800}
+.t.down{filter:brightness(.88)}
+.flash{animation:fl .3s}
+@keyframes fl{from{filter:brightness(1.4);transform:scale(.97)}to{filter:none;transform:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;z-index:6}
+.bar button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800}
 .bar #btnUndo{border-color:var(--tk)}
-.bar #btnEnd{background:var(--tk);color:var(--tki);border-color:var(--tk)}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tk);color:var(--tki);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;z-index:7;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.bar #btnPause{background:var(--tk);color:var(--tki);border-color:var(--tk)}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--tk);color:var(--tki);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;z-index:7;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 </style>
 <section id="vCount" class="hide">
-  <div class="ivbar"><span>Interval <b id="ivName">–</b></span><span id="ivLeft"></span></div>
-  <div class="ivbar" style="padding-top:0"><span class="note">Big number: this interval · small: today</span><span class="note" id="ivTot"></span></div>
+  <div class="ivbar"><span>Interval <b id="ivName">–</b> <span id="ivLeft"></span></span><span class="note" id="ivTot"></span></div>
+  <div id="dirhead"></div>
   <div id="pad"></div>
 </section>
 <div class="bar hide" id="cBar">
   <button type="button" id="btnUndo">Undo</button>
   <button type="button" id="btnRes">Results</button>
-  <button type="button" id="btnEnd">End count</button>
+  <button type="button" id="btnPause">Pause</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -125,6 +139,10 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-off
 #vRes h2{font-size:28px;font-weight:800}
 .tops{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tops .big{width:auto;margin:0;padding:0 18px;min-height:48px;font-size:16px}
+.tops .ghost{min-height:48px}
+.scope{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.scope .seg{flex:1 1 320px;margin:0}
+#waBox{margin:0 0 6px}#waBox a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:#25d366;color:#04140d;font-weight:800;text-decoration:none;margin:0 8px 8px 0}#waBox p{margin:0 0 6px}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 16px}
 .kpi div{border-radius:12px;padding:10px 12px;background:var(--emt)}
 .kpi div:nth-child(2){background:var(--pk);color:var(--pki)}
@@ -141,19 +159,35 @@ tr.hr td{font-weight:800;background:var(--emt)}
 tr.hr td.name{background:var(--emt)}
 tr.tot td{font-weight:800;background:var(--pk);color:var(--pki)}
 tr.tot td.name{background:var(--pk)}
-#waBox{margin:0 0 6px}#waBox a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:#25d366;color:#04140d;font-weight:800;text-decoration:none;margin:0 8px 8px 0}#waBox p{margin:0 0 6px}
 #csvBox{width:100%;height:140px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
 </style>
 <section id="vRes" class="hide">
   <h2 id="resTitle">Results</h2>
   <p class="note" id="resSub"></p>
   <div class="tops">
+    <button class="big" type="button" id="btnCont">Continue counting</button>
+    <button class="ghost" type="button" id="btnBack">Back to start</button>
+  </div>
+  <h3 style="margin:14px 0 4px;font-size:18px">Send the result</h3>
+  <div class="scope">
+    <div class="seg" id="segScope">
+      <button type="button" data-s="all" aria-pressed="true">Whole count</button>
+      <button type="button" data-s="new" aria-pressed="false" id="scNew">Only new since last send</button>
+    </div>
+  </div>
+  <p class="note" id="sentNote" style="margin:0 0 8px"></p>
+  <div id="waBox"></div>
+  <div class="tops" style="margin-top:0">
     <button class="big" type="button" id="btnShare">Share CSV</button>
     <button class="big" type="button" id="btnDl">Download CSV</button>
     <button class="big" type="button" id="btnCopy">Copy CSV</button>
-    <button class="ghost" type="button" id="btnBack">Back</button>
   </div>
-  <div id="waBox"></div>
+  <h3 style="margin:14px 0 4px;font-size:18px">Keep a copy of the count</h3>
+  <p class="note" style="margin:0 0 4px">Saves the whole count as one file. Open it later with "Open a count file" on the start screen to check it or carry on counting – on this phone or another.</p>
+  <div class="tops" style="margin-top:4px">
+    <button class="big" type="button" id="btnFile">Save count file</button>
+    <button class="big" type="button" id="btnShareFile">Share count file</button>
+  </div>
   <div class="kpi" id="kpi"></div>
   <div id="tables"></div>
   <label for="csvBox">CSV (select and copy if the buttons do not work on this phone)</label>
@@ -173,20 +207,19 @@ tr.tot td.name{background:var(--pk)}
 <script>
 {
 const CL=[
- {k:'car',s:'Cars',n:'Cars',g:'light',h:'Cars'},
- {k:'pickup',s:'Pick-up / 4×4',n:'Pick-ups, station wagons, 4×4s',g:'light',h:'Pickups_StationWagons_4x4'},
- {k:'minibus',s:'Minibus',n:'Minibuses',g:'light',h:'Minibuses'},
- {k:'medbus',s:'Med. bus',n:'Medium buses',g:'bus',h:'Medium_buses'},
- {k:'largebus',s:'Large bus',n:'Large buses',g:'bus',h:'Large_buses'},
- {k:'lt',s:'Light truck',n:'Light trucks (single rear axle)',g:'truck',h:'Light_trucks_single_rear_axle'},
- {k:'t34',s:'Truck 3–4 ax',n:'Trucks 3–4 axles',g:'truck',h:'Trucks_3_4_axles'},
- {k:'t56',s:'Truck 5–6 ax',n:'Trucks 5–6 axles',g:'truck',h:'Trucks_5_6_axles'},
- {k:'t6p',s:'Truck >6 ax',n:'Trucks over 6 axles',g:'truck',h:'Trucks_over_6_axles'},
- {k:'moto',s:'M/cycle',n:'Motorcycles',g:'light',h:'Motorcycles',opt:1},
- {k:'bike',s:'Bicycle',n:'Bicycles',g:'nmt',h:'Bicycles'},
- {k:'cart',s:'Cart',n:'Carts (hand / animal)',g:'nmt',h:'Carts'}];
+ {k:'car',n:'Cars',s:'Cars',g:'light',h:'Cars'},
+ {k:'pickup',n:'Pick-ups, station wagons, 4×4s',s:'Pick-up / 4×4',g:'light',h:'Pickups_StationWagons_4x4'},
+ {k:'minibus',n:'Minibuses (up to 18 seats)',s:'Minibus',g:'light',h:'Minibuses'},
+ {k:'medbus',n:'Medium buses (19–35 seats)',s:'Med. bus',g:'bus',h:'Medium_buses'},
+ {k:'largebus',n:'Large buses (over 35 seats)',s:'Large bus',g:'bus',h:'Large_buses'},
+ {k:'lt',n:'Light trucks (single rear axle)',s:'Light truck',g:'truck',h:'Light_trucks_single_rear_axle'},
+ {k:'t34',n:'Trucks 3–4 axles',s:'Truck 3–4 ax',g:'truck',h:'Trucks_3_4_axles'},
+ {k:'t56',n:'Trucks 5–6 axles',s:'Truck 5–6 ax',g:'truck',h:'Trucks_5_6_axles'},
+ {k:'t6p',n:'Trucks over 6 axles',s:'Truck >6 ax',g:'truck',h:'Trucks_over_6_axles'},
+ {k:'moto',n:'Motorcycles',s:'M/cycle',g:'light',h:'Motorcycles',opt:1},
+ {k:'bike',n:'Bicycles',s:'Bicycle',g:'nmt',h:'Bicycles'},
+ {k:'cart',n:'Carts (hand / animal)',s:'Cart',g:'nmt',h:'Carts'}];
 const HEAVY=['medbus','largebus','lt','t34','t56','t6p'], NMT=['bike','cart'];
-const GN={light:'Light vehicles',bus:'Buses',truck:'Trucks',nmt:'Non-motorised'};
 const KEY='trafficCounter.v1';
 const ROADS=['Akapelwa Road','Chilanga Road','Chimwemwe Road','Falls View Road 1','Falls View Road 2','Francistown Road','Kashitu Road 1','Kashitu Road 2','Likute Way 1','Likute Way 2','Macha Road','Mokambo Road','Mwela Road','Senanga Road','Tanzania Road'];
 const $=i=>document.getElementById(i);
@@ -196,20 +229,23 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()
 const ivStart=t=>{const d=new Date(t);d.setSeconds(0,0);d.setMinutes(Math.floor(d.getMinutes()/15)*15);return d.getTime()};
 const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const inClaude=!!(window.claude&&window.claude.use);
 
-let S={sessions:[],cur:null}, mode=1, view='setup', resId=null, mem=true;
+let S={sessions:[],cur:null}, mode=1, view='setup', resId=null, mem=true, scope='all';
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r);mem=false}catch(e){mem=true}
-if(!S.sessions)S={sessions:[],cur:null};
+if(!S||!Array.isArray(S.sessions))S={sessions:[],cur:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const sess=id=>S.sessions.find(s=>s.id===id);
 const cls=s=>CL.filter(c=>!c.opt||s.moto);
+const lastSent=s=>(s.sent&&s.sent.length)?s.sent[s.sent.length-1]:null;
 
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
-function ask(msg){return new Promise(res=>{$('dlgMsg').textContent=msg;$('dlg').classList.remove('hide');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+function ask(msg,yes,no){return new Promise(res=>{$('dlgMsg').textContent=msg;$('dlgYes').textContent=yes||'Yes';$('dlgNo').textContent=no||'Cancel';$('dlg').classList.remove('hide');
  const done=v=>{$('dlg').classList.add('hide');$('dlgYes').onclick=$('dlgNo').onclick=null;res(v)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false)})}
 
-function show(v){view=v;['vSetup','vCount','vRes'].forEach(x=>$(x).classList.toggle('hide',x!=='v'+v[0].toUpperCase()+v.slice(1)));$('cBar').classList.toggle('hide',v!=='count');
- if(v==='setup'){renderSaved();hdr()} if(v==='count'){renderPad();tick()} if(v==='res')renderRes();window.scrollTo(0,0)}
+function show(v){view=v;['vSetup','vCount','vRes'].forEach(x=>$(x).classList.toggle('hide',x!=='v'+v[0].toUpperCase()+v.slice(1)));
+ $('cBar').classList.toggle('hide',v!=='count');document.body.classList.toggle('counting',v==='count');
+ if(v==='setup'){renderSaved();hdr()} if(v==='count'){renderPad();tick();fit()} if(v==='res')renderRes();window.scrollTo(0,0)}
 function hdr(){const s=S.cur&&sess(S.cur);
  if(view==='count'&&s){$('hdrTitle').textContent=s.station||'Count';$('hdrInfo').innerHTML='<b>'+hm(Date.now())+'</b><br>'+esc(s.road||'')}
  else{$('hdrTitle').textContent='Traffic counter';$('hdrInfo').innerHTML='<b>'+hm(Date.now())+'</b>'+(mem?'<br>not saving: storage blocked':'')}}
@@ -218,53 +254,79 @@ function hdr(){const s=S.cur&&sess(S.cur);
 $('fDate').value=today();
 $('fRoadSel').innerHTML+=ROADS.map(r=>'<option>'+esc(r)+'</option>').join('')+'<option value="__other">Other (type the name)</option>';
 $('fRoadSel').addEventListener('change',()=>{const o=$('fRoadSel').value==='__other';$('fRoad').classList.toggle('hide',!o);if(o)$('fRoad').focus()});
-$('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;
- [...$('segMode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('wDirB').classList.toggle('hide',mode!==2);$('lDirA').textContent=mode===2?'Direction 1':'Direction'});
 const roadVal=()=>$('fRoadSel').value==='__other'?$('fRoad').value.trim():$('fRoadSel').value;
-$('btnStart').addEventListener('click',()=>{
+function setMode(m){mode=m;[...$('segMode').children].forEach(x=>x.setAttribute('aria-pressed',+x.dataset.m===m));$('wDirB').classList.toggle('hide',m!==2);$('lDirA').textContent=m===2?'Direction 1':'Direction'}
+$('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(+b.dataset.m)});
+function begin(s){S.cur=s.id;save();wake();show('count')}
+$('btnStart').addEventListener('click',async()=>{
  const st=$('fStation').value.trim();if(!st){toast('Enter the station code');$('fStation').focus();return}
  if(!roadVal()){toast('Select the road (or Other and type it)');$('fRoadSel').focus();return}
- const a=$('fDirA').value.trim()||(mode===2?'Direction 1':'Direction 1'), b=$('fDirB').value.trim()||'Direction 2';
- const s={id:Date.now().toString(36),station:st,road:roadVal(),loc:$('fLoc').value.trim(),counter:$('fCounter').value.trim(),date:$('fDate').value||today(),
-  dirs:mode===2?[a,b]:[a],moto:$('fMoto').checked,started:Date.now(),ended:null,ev:[]};
- S.sessions.unshift(s);S.cur=s.id;save();wake();show('count')});
+ const date=$('fDate').value||today(), a=$('fDirA').value.trim()||'Direction 1', b=$('fDirB').value.trim()||'Direction 2', dirs=mode===2?[a,b]:[a];
+ const same=S.sessions.find(x=>x.station.toLowerCase()===st.toLowerCase()&&x.date===date&&x.dirs.join('|')===dirs.join('|'));
+ if(same&&await ask('A count for '+same.station+' ('+same.dirs.join(' / ')+') on '+same.date+' already exists on this phone. Continue that count?','Continue it','Cancel')){begin(same);return}
+ if(same)return;
+ const s={id:Date.now().toString(36),station:st,road:roadVal(),loc:$('fLoc').value.trim(),counter:$('fCounter').value.trim(),date,dirs,moto:$('fMoto').checked,started:Date.now(),ev:[],sent:[]};
+ S.sessions.unshift(s);begin(s)});
+async function cont(s){
+ if(s.date!==today()){const n=await ask('This count is for '+s.date+'. One count is one station for one day. Start a new count for today with the same details?','New count today','Cancel');
+  if(n){$('fStation').value=s.station;$('fDate').value=today();const r=ROADS.includes(s.road);$('fRoadSel').value=r?s.road:'__other';$('fRoad').classList.toggle('hide',r);$('fRoad').value=r?'':s.road;
+   $('fLoc').value=s.loc||'';$('fCounter').value=s.counter||'';setMode(s.dirs.length);$('fDirA').value=s.dirs[0];$('fDirB').value=s.dirs[1]||'';$('fMoto').checked=!!s.moto;window.scrollTo(0,0);toast('Details copied – check them and press Start counting')}
+  return}
+ begin(s)}
 function renderSaved(){const box=$('saved');
  if(!S.sessions.length){box.innerHTML='<h2>Saved counts</h2><p class="note">None yet on this phone.</p>';return}
- box.innerHTML='<h2>Saved counts on this phone</h2>'+S.sessions.map(s=>{const n=s.ev.length;
-  return '<div class="sv"><div><b>'+esc(s.station)+'</b> · '+esc(s.date)+' · '+esc(s.dirs.join(' / '))+'<br><span class="note">'+esc(s.road)+(s.counter?' · '+esc(s.counter):'')+' · '+n+' vehicles · '+(s.ended?'ended '+hm(s.ended):'<b>open</b>')+'</span></div><div class="acts">'+
-  (s.ended?'':'<button class="ghost" data-a="go" data-id="'+s.id+'">Continue</button>')+'<button class="ghost" data-a="res" data-id="'+s.id+'">Results</button><button class="ghost" data-a="del" data-id="'+s.id+'">Delete</button></div></div>'}).join('')}
+ box.innerHTML='<h2>Saved counts on this phone</h2>'+S.sessions.map(s=>{const ls=lastSent(s);
+  return '<div class="sv"><div><b>'+esc(s.station)+'</b> · '+esc(s.date)+' · '+esc(s.dirs.join(' / '))+'<br><span class="note">'+esc(s.road)+(s.loc?' · '+esc(s.loc):'')+(s.counter?' · '+esc(s.counter):'')+' · '+s.ev.length+' counted'+(s.ev.length?' (last '+hm(s.ev[s.ev.length-1][0])+')':'')+' · '+(ls?'last sent '+hm(ls.at):'not sent yet')+'</span></div><div class="acts">'+
+  '<button class="ghost" data-a="go" data-id="'+s.id+'">Continue</button><button class="ghost" data-a="res" data-id="'+s.id+'">Results</button><button class="ghost" data-a="del" data-id="'+s.id+'">Delete</button></div></div>'}).join('')}
 $('saved').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=sess(b.dataset.id);if(!s)return;
- if(b.dataset.a==='go'){S.cur=s.id;save();wake();show('count')}
+ if(b.dataset.a==='go')cont(s);
  if(b.dataset.a==='res'){resId=s.id;show('res')}
- if(b.dataset.a==='del'&&await ask('Delete the count for '+s.station+' on '+s.date+'? Export it first if you still need it.')){S.sessions=S.sessions.filter(x=>x!==s);if(S.cur===s.id)S.cur=null;save();renderSaved()}});
+ if(b.dataset.a==='del'&&await ask('Delete the count for '+s.station+' on '+s.date+'? Send it or save the count file first if you still need it.','Delete','Cancel')){S.sessions=S.sessions.filter(x=>x!==s);if(S.cur===s.id)S.cur=null;save();renderSaved()}});
+$('fFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());const s=o&&o.session;
+  if(!o||o.app!=='traffic-counter'||!s||!Array.isArray(s.ev)||!Array.isArray(s.dirs)||!s.station)throw 0;
+  s.ev=s.ev.filter(x=>Array.isArray(x)&&typeof x[0]==='number'&&CL.some(c=>c.k===x[1])&&(x[2]===0||x[2]===1));s.sent=Array.isArray(s.sent)?s.sent:[];
+  const ex=sess(s.id);
+  if(ex){const key=x=>x.join('|'),have=new Set(ex.ev.map(key));let add=0;for(const x of s.ev)if(!have.has(key(x))){ex.ev.push(x);add++}
+   ex.ev.sort((a,b)=>a[0]-b[0]);ex.sent=ex.sent.length>=s.sent.length?ex.sent:s.sent;save();renderSaved();toast('Count file merged: '+add+' new taps added to '+ex.station)}
+  else{S.sessions.unshift(s);save();renderSaved();toast('Count file opened: '+s.station+' '+s.date+' – press Continue to carry on')}}
+ catch(_){toast('That is not a traffic counter count file')}});
 
 /* ---------- counting ---------- */
 function counts(s,from){const o={};s.dirs.forEach((_,d)=>{o[d]={}});for(const [t,c,d] of s.ev){if(from&&t<from)continue;o[d][c]=(o[d][c]||0)+1}return o}
 function renderPad(){const s=sess(S.cur);if(!s){show('setup');return}
  const two=s.dirs.length===2, cs=cls(s);
- let h='';
- if(two)h+='<div class="dirhead" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span>'+esc(s.dirs[0])+'</span><span>'+esc(s.dirs[1])+'</span></div>';
- else h+='<div class="dirhead"><span>'+esc(s.dirs[0])+'</span></div>';
- let g='';
- for(const c of cs){if(c.g!==g){if(g)h+='</div>';g=c.g;h+='<div class="grp">'+GN[g]+'</div><div class="grid" style="grid-template-columns:'+(two?'minmax(0,1fr) minmax(0,1fr)':'minmax(0,1fr) minmax(0,1fr)')+'">'}
-  if(two){for(let d=0;d<2;d++)h+=tile(c,d)}else h+=tile(c,0)}
- h+='</div>';$('pad').innerHTML=h;upd()}
-function tile(c,d){return '<button type="button" class="t '+c.g+'" data-c="'+c.k+'" data-d="'+d+'" aria-label="'+esc(c.n)+'"><span class="n">'+esc(c.n)+'</span><span class="c" id="c_'+c.k+'_'+d+'">0</span><span class="d" id="d_'+c.k+'_'+d+'"></span></button>'}
+ $('dirhead').innerHTML=two?'<div class="dirhead"><span>'+esc(s.dirs[0])+'</span><span>'+esc(s.dirs[1])+'</span></div>':'<div class="dirhead" style="grid-template-columns:1fr"><span>'+esc(s.dirs[0])+'</span></div>';
+ const rows=two?cs.length:Math.ceil(cs.length/2);
+ $('pad').style.gridTemplateColumns='minmax(0,1fr) minmax(0,1fr)';$('pad').style.gridTemplateRows='repeat('+rows+',minmax(44px,1fr))';
+ let h='';for(const c of cs){if(two){h+=tile(c,0,true)+tile(c,1,true)}else h+=tile(c,0,false)}
+ $('pad').innerHTML=h;upd()}
+function tile(c,d,short){return '<button type="button" class="t '+c.g+'" data-c="'+c.k+'" data-d="'+d+'" aria-label="'+esc(c.n)+'"><span class="lab"><span class="n">'+esc(short?c.s:c.n)+'</span><span class="d" id="d_'+c.k+'_'+d+'"></span></span><span class="c" id="c_'+c.k+'_'+d+'">0</span></button>'}
+function fit(){if(view!=='count')return;const top=$('pad').getBoundingClientRect().top, bar=$('cBar').offsetHeight;
+ $('pad').style.height=Math.max(200,window.innerHeight-top-bar-8)+'px'}
+addEventListener('resize',fit);
 function upd(){const s=sess(S.cur);if(!s)return;const iv=ivStart(Date.now()), ci=counts(s,iv), cd=counts(s,new Date(new Date().setHours(0,0,0,0)).getTime());
  let it=0;for(const c of cls(s))for(let d=0;d<s.dirs.length;d++){const a=$('c_'+c.k+'_'+d),b=$('d_'+c.k+'_'+d);if(!a)continue;a.textContent=ci[d][c.k]||0;b.textContent='today '+(cd[d][c.k]||0);it+=ci[d][c.k]||0}
- $('ivTot').textContent=it+' this interval · '+s.ev.length+' in total'}
-$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('.t');if(!b)return;e.preventDefault();
- const s=sess(S.cur);if(!s)return;s.ev.push([Date.now(),b.dataset.c,+b.dataset.d]);save();
+ $('ivTot').textContent=it+' this interval · '+s.ev.length+' today'}
+/* scroll-safe tap: count only when the finger lifts on the same button without moving */
+let tp=null;
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('.t');if(!b)return;tp={b,id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};b.classList.add('down')});
+$('pad').addEventListener('pointermove',e=>{if(tp&&e.pointerId===tp.id&&Math.hypot(e.clientX-tp.x,e.clientY-tp.y)>12){tp.b.classList.remove('down');tp=null}});
+const cancelTap=()=>{if(tp){tp.b.classList.remove('down');tp=null}};
+$('pad').addEventListener('pointercancel',cancelTap);$('pad').addEventListener('pointerleave',cancelTap);
+$('pad').addEventListener('pointerup',e=>{if(!tp||e.pointerId!==tp.id)return;const b=tp.b,ok=e.target.closest('.t')===b&&Date.now()-tp.t<1500;b.classList.remove('down');tp=null;if(ok)count(b)});
+$('pad').addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('.t');if(b)count(b)}});/* keyboard Enter/Space */
+$('pad').addEventListener('contextmenu',e=>e.preventDefault());
+function count(b){const s=sess(S.cur);if(!s)return;s.ev.push([Date.now(),b.dataset.c,+b.dataset.d]);save();
  try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}
- b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');upd()});
-$('pad').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.t')){e.preventDefault();e.target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}});
+ b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');upd()}
 $('btnUndo').addEventListener('click',()=>{const s=sess(S.cur);if(!s||!s.ev.length){toast('Nothing to undo');return}
  const [t,c,d]=s.ev.pop();save();upd();const n=CL.find(x=>x.k===c).n;toast('Removed: '+n+(s.dirs.length>1?' ('+s.dirs[d]+')':'')+' at '+hm(t))});
 $('btnRes').addEventListener('click',()=>{resId=S.cur;show('res')});
-$('btnEnd').addEventListener('click',async()=>{const s=sess(S.cur);if(!s)return;
- if(await ask('End the count at '+s.station+'? You can still see and export the results.')){s.ended=Date.now();S.cur=null;save();resId=s.id;show('res')}});
+$('btnPause').addEventListener('click',async()=>{const s=sess(S.cur);if(!s)return;
+ if(await ask('Pause the count at '+s.station+'? It stays saved – press Continue on the start screen to carry on.','Pause','Keep counting')){S.cur=null;save();show('setup')}});
 function tick(){if(view!=='count'){hdr();return}const now=Date.now(),iv=ivStart(now),end=iv+9e5,left=Math.max(0,end-now);
- $('ivName').textContent=hm(iv)+'–'+hm(end);$('ivLeft').textContent=Math.floor(left/60000)+':'+pad2(Math.floor(left/1000)%60)+' left';
+ $('ivName').textContent=hm(iv)+'–'+hm(end);$('ivLeft').textContent='· '+Math.floor(left/60000)+':'+pad2(Math.floor(left/1000)%60)+' left';
  if(tick.iv&&tick.iv!==iv){toast('New interval '+hm(iv)+'–'+hm(end));try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(_){}}
  tick.iv=iv;upd();hdr()}
 setInterval(tick,1000);
@@ -272,14 +334,19 @@ let lock=null;async function wake(){try{if('wakeLock' in navigator){lock=await n
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='count')wake()});
 
 /* ---------- results ---------- */
-function table(s){const cs=cls(s), rows={};
- for(const [t,c,d] of s.ev){const iv=ivStart(t);const k=iv+'|'+d;(rows[k]=rows[k]||{iv,d,v:{}}).v[c]=(rows[k].v[c]||0)+1}
+function table(s,from){const cs=cls(s), rows={};
+ for(const [t,c,d] of s.ev){const iv=ivStart(t);if(from&&iv<from)continue;const k=iv+'|'+d;(rows[k]=rows[k]||{iv,d,v:{}}).v[c]=(rows[k].v[c]||0)+1}
  return {cs,list:Object.values(rows).sort((a,b)=>a.d-b.d||a.iv-b.iv)}}
 const sumK=(v,ks)=>ks.reduce((a,k)=>a+(v[k]||0),0);
+const scopeFrom=s=>{const ls=lastSent(s);return scope==='new'&&ls?ivStart(ls.upto):0};
 function renderRes(){const s=sess(resId);if(!s){show('setup');return}
- const {cs,list}=table(s), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k);
+ const {cs,list}=table(s), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k), ls=lastSent(s);
+ if(!ls&&scope==='new')setScope('all');
+ $('scNew').disabled=!ls;$('scNew').style.opacity=ls?1:.5;
+ $('sentNote').textContent=ls?'Last sent '+ymd(ls.at)+' '+hm(ls.at)+' (counts up to '+hm(ls.upto)+'). "Only new" sends from the '+hm(ivStart(ls.upto))+' interval onwards.':'Not sent yet.';
  $('resTitle').textContent='Results – '+s.station;
- $('resSub').textContent=[s.road,s.loc,s.date,s.counter&&('counter: '+s.counter),s.ended?'ended '+hm(s.ended):'still open'].filter(Boolean).join(' · ');
+ $('resSub').textContent=[s.road,s.loc,s.date,s.counter&&('counter: '+s.counter),s.ev.length+' counted'].filter(Boolean).join(' · ');
+ $('btnCont').classList.toggle('hide',false);
  const all={};for(const [,c] of s.ev)all[c]=(all[c]||0)+1;
  $('kpi').innerHTML='<div><b>'+sumK(all,mot)+'</b><span>motorised vehicles</span></div><div><b>'+sumK(all,HEAVY.filter(k=>mot.includes(k)))+'</b><span>heavy vehicles (buses and trucks)</span></div><div><b>'+sumK(all,NMT)+'</b><span>non-motorised</span></div>';
  let h='';
@@ -294,48 +361,58 @@ function renderRes(){const s=sess(resId);if(!s){show('setup');return}
    h+=line((ymd(r.iv)!==s.date?ymd(r.iv)+' ':'')+hm(r.iv)+'–'+hm(r.iv+9e5),r.v);
    for(const k in r.v){hv[k]=(hv[k]||0)+r.v[k];tv[k]=(tv[k]||0)+r.v[k]}}
   flush();h+=line('Total',tv,'tot')+'</tbody></table></div>'});
- $('tables').innerHTML=h;$('csvBox').value=csv(s);renderWA(s)}
-function csv(s){const {cs,list}=table(s), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k);
+ $('tables').innerHTML=h;$('csvBox').value=csv(s,scopeFrom(s));renderWA(s)}
+function setScope(v){scope=v;[...$('segScope').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===v))}
+$('segScope').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setScope(b.dataset.s);const s=sess(resId);if(s){$('csvBox').value=csv(s,scopeFrom(s));renderWA(s)}});
+function csv(s,from){const {cs,list}=table(s,from), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k);
  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const head=['Station','Road','Location','Counter','Count_date','Direction','Interval_date','Interval_start','Interval_end',...cs.map(c=>c.h),'Total_motorised','Heavy_vehicles','Non_motorised'];
  const out=[head.join(',')];
  for(const r of list)out.push([s.station,s.road,s.loc||'',s.counter,s.date,s.dirs[r.d],ymd(r.iv),hm(r.iv),hm(r.iv+9e5),...cs.map(c=>r.v[c.k]||0),sumK(r.v,mot),sumK(r.v,HEAVY),sumK(r.v,NMT)].map(q).join(','));
  return out.join('\n')+'\n'}
-const fname=s=>('Count_'+s.station+'_'+s.date+'_'+s.dirs.length+'dir').replace(/[^\w.-]+/g,'_')+'.csv';
-let DL=undefined;
-if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d},()=>{DL=null})}else DL=false;
-const DLMSG={declined:'Download cancelled',host_unavailable:'This app cannot save files – open the page in Chrome or use Copy CSV',
- rate_limited:'A download prompt is already open – answer it, then try again',unavailable:'Download is not available here – use Copy CSV'};
-$('btnDl').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;const data=csv(s),fn=fname(s);
- if(DL===false){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Saved '+fn)}catch(e){toast('Download blocked – use Copy CSV')}return}
- if(DL===undefined){toast('Preparing download…');const t0=Date.now();while(DL===undefined&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,250))}
- if(!DL){toast('Download is not available in this view – use Copy CSV');return}
- try{const r=await DL.save({filename:fn,data});toast(r&&r.status==='saved'?'Saved '+fn:'Done')}
- catch(e){toast(DLMSG[e&&e.code]||('Download failed ('+((e&&e.code)||'error')+') – use Copy CSV'))}});
-$('btnCopy').addEventListener('click',async()=>{const v=$('csvBox').value;
- try{await navigator.clipboard.writeText(v);toast('CSV copied – paste it into WhatsApp or email')}
- catch(e){$('csvBox').focus();$('csvBox').select();toast('Select all in the box below and copy')}});
-$('btnBack').addEventListener('click',()=>{const s=sess(resId);show(s&&!s.ended&&S.cur===s.id?'count':'setup')});
-
-function renderWA(s){const lines=csv(s).trimEnd().split('\n'),head=lines.shift(),parts=[];let cur=[];
- const intro='Traffic count '+s.station+' – '+s.road+(s.loc?' ('+s.loc+')':'')+' – '+s.date+(s.counter?' – '+s.counter:'');
+const base=s=>('Count_'+s.station+'_'+s.date+'_'+s.dirs.length+'dir').replace(/[^\w.-]+/g,'_');
+function markSent(s){if(!s.ev.length)return;s.sent=s.sent||[];s.sent.push({at:Date.now(),upto:s.ev[s.ev.length-1][0],scope});save();if(view==='res')renderRes()}
+function renderWA(s){const from=scopeFrom(s),lines=csv(s,from).trimEnd().split('\n'),head=lines.shift(),parts=[];let cur=[];
+ const intro='Traffic count '+s.station+' – '+s.road+(s.loc?' ('+s.loc+')':'')+' – '+s.date+(s.counter?' – '+s.counter:'')+(from?' – UPDATE from '+hm(from):'');
  for(const l of lines){if(cur.length&&(head.length+cur.join('\n').length+l.length)>3000){parts.push(cur);cur=[]}cur.push(l)}
  if(cur.length)parts.push(cur);
- if(!parts.length){$('waBox').innerHTML='';return}
+ if(!parts.length){$('waBox').innerHTML='<p class="note">Nothing to send'+(from?' since the last send.':'.')+'</p>';return}
  const n=parts.length;
  $('waBox').innerHTML=(n>1?'<p class="note">The count is long, so it is sent in '+n+' WhatsApp messages – send all parts.</p>':'')+
   parts.map((p,i)=>{const msg=intro+(n>1?' – part '+(i+1)+' of '+n:'')+'\n'+head+'\n'+p.join('\n');
-   return '<a href="https://wa.me/?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">'+(n>1?'WhatsApp part '+(i+1)+' of '+n:'Send by WhatsApp')+'</a>'}).join('')}
-const inClaude=!!(window.claude&&window.claude.use);
-if(inClaude||!navigator.share)$('btnShare').classList.add('hide');
-$('btnShare').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;const data=csv(s),fn=fname(s),title='Traffic count '+s.station+' '+s.date;
- try{const f=new File([data],fn,{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title,text:title});
-  else await navigator.share({title,text:title+'\n'+data});toast('Shared')}
- catch(e){if(e&&e.name==='AbortError')return;toast('Sharing not available – use WhatsApp or Copy CSV')}});
-if(!inClaude&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+   return '<a href="https://wa.me/?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" data-last="'+(i===n-1?1:0)+'">'+(n>1?'WhatsApp part '+(i+1)+' of '+n:'Send by WhatsApp')+'</a>'}).join('')}
+$('waBox').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.last==='1'){const s=sess(resId);if(s)setTimeout(()=>markSent(s),300)}});
 
-show(S.cur&&sess(S.cur)&&!sess(S.cur).ended?'count':'setup');
+/* file output: claude.ai downloads capability, else a normal browser download */
+let DL=undefined;
+if(inClaude){window.claude.use('downloads').then(d=>{DL=d},()=>{DL=null})}else DL=false;
+const DLMSG={declined:'Cancelled',host_unavailable:'This app cannot save files – open the page in Chrome, or use Share / WhatsApp',
+ rate_limited:'A save prompt is already open – answer it, then try again',unavailable:'Saving is not available here – use Share or WhatsApp'};
+async function saveFile(fn,data,mime){
+ if(DL===false){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Saved '+fn+' (Downloads folder)');return true}catch(e){toast('Saving blocked – use Share');return false}}
+ if(DL===undefined){toast('Preparing…');const t0=Date.now();while(DL===undefined&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,250))}
+ if(!DL){toast('Saving is not available in this view – use Share or WhatsApp');return false}
+ try{await DL.save({filename:fn,data});toast('Saved '+fn);return true}catch(e){toast(DLMSG[e&&e.code]||('Save failed ('+((e&&e.code)||'error')+')'));return false}}
+async function shareFile(fn,data,mime,title){
+ try{const f=new File([data],fn,{type:mime});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title,text:title});
+  else await navigator.share({title,text:title+'\n'+data});return true}
+ catch(e){if(!(e&&e.name==='AbortError'))toast('Sharing not available – use WhatsApp or Save');return false}}
+const countFile=s=>JSON.stringify({app:'traffic-counter',v:1,saved:new Date().toISOString(),session:s});
+if(inClaude||!navigator.share){$('btnShare').classList.add('hide');$('btnShareFile').classList.add('hide')}
+$('btnShare').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;if(await shareFile(base(s)+'.csv',csv(s,scopeFrom(s)),'text/csv','Traffic count '+s.station+' '+s.date))markSent(s)});
+$('btnDl').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;if(await saveFile(base(s)+(scopeFrom(s)?'_update_'+hm(scopeFrom(s)).replace(':',''):'')+'.csv',csv(s,scopeFrom(s)),'text/csv'))markSent(s)});
+$('btnCopy').addEventListener('click',async()=>{const v=$('csvBox').value;
+ try{await navigator.clipboard.writeText(v);toast('CSV copied – paste it into WhatsApp or email')}
+ catch(e){$('csvBox').focus();$('csvBox').select();toast('Select all in the box below and copy')}});
+$('btnFile').addEventListener('click',()=>{const s=sess(resId);if(s)saveFile(base(s)+'.json',countFile(s),'application/json')});
+$('btnShareFile').addEventListener('click',()=>{const s=sess(resId);if(s)shareFile(base(s)+'.json',countFile(s),'application/json','Count file '+s.station+' '+s.date)});
+$('btnCont').addEventListener('click',()=>{const s=sess(resId);if(s)cont(s)});
+$('btnBack').addEventListener('click',()=>{if(S.cur===resId){S.cur=null;save()}show('setup')});
+
+if(!inClaude&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+const c0=S.cur&&sess(S.cur);
+show(c0?'count':'setup');
 }
 </script>
 </body>
