@@ -1,5 +1,5 @@
 // Traffic counter – offline support. Change VERSION when the app files change.
-const VERSION = 'tc-v3';
+const VERSION = 'tc-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
