@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traffic counter</title>
+<meta name="claude:search" content="A mobile tally counter for classified manual traffic counts: the counter taps a large button for each vehicle class as vehicles pass, for one or both directions, and the counts are kept in 15-minute intervals. Results show by interval and hour and export as CSV. The road is picked from a list of project roads or typed in. Also known as a traffic count app, vehicle tally sheet or classified count clicker.">
+<meta name="theme-color" content="#00a86b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#f2f5f3);--soft:light-dark(#5b615e,#a9b5af);--line:light-dark(#d9dedb,#1f3a2e);
+--em:#00a86b;--emt:light-dark(#e3f6ee,#0b3324);--pk:light-dark(#ffd6e0,#4a2430);--pki:light-dark(#7a1f38,#ffd6e0);--tk:light-dark(#1b1b1b,#e9ecea);--tki:light-dark(#ffffff,#0b0b0b);--nm:light-dark(#f4f4f4,#12241c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+h1,h2{line-height:1.05;margin:0}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--em);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;font-weight:800}
+#hdrInfo{font-size:13px;text-align:right;line-height:1.25}
+#hdrInfo b{font-size:15px}
+</style>
+<header>
+  <h1 id="hdrTitle">Traffic counter</h1>
+  <div id="hdrInfo"></div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+input[type=text],input[type=date],select{width:100%;font-size:16px;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:4px}
+.seg button{min-height:52px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
+.seg button[aria-pressed=true]{border-color:var(--em);background:var(--emt)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin-top:12px}
+.chk input{width:22px;height:22px;accent-color:var(--em)}
+.big{display:block;width:100%;min-height:56px;border:0;border-radius:12px;background:var(--em);color:#fff;font-weight:800;font-size:18px;margin-top:16px}
+.ghost{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700}
+.note{font-size:13px;color:var(--soft)}
+#saved h2{font-size:18px;margin-bottom:6px}
+.sv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.sv div{flex:1 1 200px}
+.sv .acts{display:flex;gap:6px;flex:0 0 auto}
+</style>
+<main id="vSetup">
+  <div class="card">
+    <h2 style="font-size:28px;font-weight:800">Start a count</h2>
+    <p class="note" style="margin:6px 0 0">Every tap is saved on this phone straight away. Counts are kept in 15-minute intervals by the clock.</p>
+    <div class="row2">
+      <div><label for="fStation">Station code</label><input type="text" id="fStation" placeholder="TC-01" autocomplete="off"></div>
+      <div><label for="fDate">Date</label><input type="date" id="fDate"></div>
+    </div>
+    <label for="fRoadSel">Road</label><select id="fRoadSel"><option value="">Select the road…</option></select><input type="text" id="fRoad" class="hide" placeholder="Type the road name" autocomplete="off" style="margin-top:8px"><label for="fLoc">Location detail (optional)</label><input type="text" id="fLoc" placeholder="mid-block near Ch 0+200, opposite the school" autocomplete="off">
+    <label for="fCounter">Counter's name</label><input type="text" id="fCounter" autocomplete="off">
+    <label>Directions counted on this phone</label>
+    <div class="seg" id="segMode">
+      <button type="button" data-m="1" aria-pressed="true">One direction</button>
+      <button type="button" data-m="2" aria-pressed="false">Both directions</button>
+    </div>
+    <p class="note" style="margin:6px 0 0">Busy road: one counter per direction. Quiet road: one counter can do both.</p>
+    <div class="row2">
+      <div><label for="fDirA" id="lDirA">Direction</label><input type="text" id="fDirA" placeholder="towards CBD" autocomplete="off"></div>
+      <div id="wDirB" class="hide"><label for="fDirB">Direction 2</label><input type="text" id="fDirB" placeholder="away from CBD" autocomplete="off"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="fMoto"> Count motorcycles too (extra button)</label>
+    <button class="big" id="btnStart" type="button">Start counting</button>
+  </div>
+  <div class="card" id="saved"></div>
+</main>
+
+<style>
+#vCount{max-width:760px;margin:0 auto;padding:10px 10px 96px}
+.ivbar{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 4px 10px;font-size:14px}
+.ivbar b{font-size:20px}
+.dirhead{display:grid;gap:8px;margin-bottom:6px;font-weight:800;font-size:14px;text-align:center}
+.grp{font-size:12px;font-weight:700;color:var(--soft);margin:10px 4px 4px}
+.grid{display:grid;gap:8px}
+.t{position:relative;border:0;border-radius:14px;min-height:72px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.t .n{font-size:15px;font-weight:700;line-height:1.15}
+.t .c{font-size:30px;font-weight:800;line-height:1;align-self:flex-end}
+.t .d{position:absolute;left:10px;bottom:8px;font-size:12px;opacity:.75}
+.t.light{background:var(--emt);color:var(--ink);border:2px solid var(--em)}
+.t.bus{background:var(--pk);color:var(--pki)}
+.t.truck{background:var(--tk);color:var(--tki)}
+.t.nmt{background:var(--nm);color:var(--ink);border:2px dashed var(--line)}
+.t:active{transform:scale(.97)}
+.flash{animation:fl .25s}
+@keyframes fl{from{filter:brightness(1.35)}to{filter:none}}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;z-index:6}
+.bar button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800}
+.bar #btnUndo{border-color:var(--tk)}
+.bar #btnEnd{background:var(--tk);color:var(--tki);border-color:var(--tk)}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tk);color:var(--tki);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;z-index:7;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+<section id="vCount" class="hide">
+  <div class="ivbar"><span>Interval <b id="ivName">–</b></span><span id="ivLeft"></span></div>
+  <div class="ivbar" style="padding-top:0"><span class="note">Big number: this interval · small: today</span><span class="note" id="ivTot"></span></div>
+  <div id="pad"></div>
+</section>
+<div class="bar hide" id="cBar">
+  <button type="button" id="btnUndo">Undo</button>
+  <button type="button" id="btnRes">Results</button>
+  <button type="button" id="btnEnd">End count</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<style>
+#vRes{max-width:1100px;margin:0 auto;padding:14px}
+#vRes h2{font-size:28px;font-weight:800}
+.tops{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tops .big{width:auto;margin:0;padding:0 18px;min-height:48px;font-size:16px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 16px}
+.kpi div{border-radius:12px;padding:10px 12px;background:var(--emt)}
+.kpi div:nth-child(2){background:var(--pk);color:var(--pki)}
+.kpi div:nth-child(3){background:var(--tk);color:var(--tki)}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.05}
+.kpi span{font-size:13px}
+.scroll{overflow-x:auto;border:2px solid var(--line);border-radius:12px;margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--em);color:#fff;font-weight:700;position:sticky;top:0}
+td.name,th.name{text-align:left;position:sticky;left:0;background:var(--bg)}
+th.name{background:var(--em)}
+tr.hr td{font-weight:800;background:var(--emt)}
+tr.hr td.name{background:var(--emt)}
+tr.tot td{font-weight:800;background:var(--pk);color:var(--pki)}
+tr.tot td.name{background:var(--pk)}
+#waBox{margin:0 0 6px}#waBox a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:#25d366;color:#04140d;font-weight:800;text-decoration:none;margin:0 8px 8px 0}#waBox p{margin:0 0 6px}
+#csvBox{width:100%;height:140px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+</style>
+<section id="vRes" class="hide">
+  <h2 id="resTitle">Results</h2>
+  <p class="note" id="resSub"></p>
+  <div class="tops">
+    <button class="big" type="button" id="btnShare">Share CSV</button>
+    <button class="big" type="button" id="btnDl">Download CSV</button>
+    <button class="big" type="button" id="btnCopy">Copy CSV</button>
+    <button class="ghost" type="button" id="btnBack">Back</button>
+  </div>
+  <div id="waBox"></div>
+  <div class="kpi" id="kpi"></div>
+  <div id="tables"></div>
+  <label for="csvBox">CSV (select and copy if the buttons do not work on this phone)</label>
+  <textarea id="csvBox" readonly></textarea>
+</section>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#dlg .box{background:var(--bg);border-radius:16px;padding:18px;max-width:420px;width:100%}
+#dlg p{margin:0 0 14px;font-weight:700;font-size:17px}
+#dlg .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#dlg .acts button{min-height:50px;border-radius:12px;font-weight:800;border:2px solid var(--line);background:var(--bg)}
+#dlg .acts .ok{background:var(--tk);color:var(--tki);border-color:var(--tk)}
+</style>
+<div id="dlg" class="hide" role="dialog" aria-modal="true"><div class="box"><p id="dlgMsg"></p><div class="acts"><button type="button" id="dlgNo">Cancel</button><button type="button" class="ok" id="dlgYes">Yes</button></div></div></div>
+
+<script>
+{
+const CL=[
+ {k:'car',s:'Cars',n:'Cars',g:'light',h:'Cars'},
+ {k:'pickup',s:'Pick-up / 4×4',n:'Pick-ups, station wagons, 4×4s',g:'light',h:'Pickups_StationWagons_4x4'},
+ {k:'minibus',s:'Minibus',n:'Minibuses',g:'light',h:'Minibuses'},
+ {k:'medbus',s:'Med. bus',n:'Medium buses',g:'bus',h:'Medium_buses'},
+ {k:'largebus',s:'Large bus',n:'Large buses',g:'bus',h:'Large_buses'},
+ {k:'lt',s:'Light truck',n:'Light trucks (single rear axle)',g:'truck',h:'Light_trucks_single_rear_axle'},
+ {k:'t34',s:'Truck 3–4 ax',n:'Trucks 3–4 axles',g:'truck',h:'Trucks_3_4_axles'},
+ {k:'t56',s:'Truck 5–6 ax',n:'Trucks 5–6 axles',g:'truck',h:'Trucks_5_6_axles'},
+ {k:'t6p',s:'Truck >6 ax',n:'Trucks over 6 axles',g:'truck',h:'Trucks_over_6_axles'},
+ {k:'moto',s:'M/cycle',n:'Motorcycles',g:'light',h:'Motorcycles',opt:1},
+ {k:'bike',s:'Bicycle',n:'Bicycles',g:'nmt',h:'Bicycles'},
+ {k:'cart',s:'Cart',n:'Carts (hand / animal)',g:'nmt',h:'Carts'}];
+const HEAVY=['medbus','largebus','lt','t34','t56','t6p'], NMT=['bike','cart'];
+const GN={light:'Light vehicles',bus:'Buses',truck:'Trucks',nmt:'Non-motorised'};
+const KEY='trafficCounter.v1';
+const ROADS=['Akapelwa Road','Chilanga Road','Chimwemwe Road','Falls View Road 1','Falls View Road 2','Francistown Road','Kashitu Road 1','Kashitu Road 2','Likute Way 1','Likute Way 2','Macha Road','Mokambo Road','Mwela Road','Senanga Road','Tanzania Road'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const ivStart=t=>{const d=new Date(t);d.setSeconds(0,0);d.setMinutes(Math.floor(d.getMinutes()/15)*15);return d.getTime()};
+const hm=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+
+let S={sessions:[],cur:null}, mode=1, view='setup', resId=null, mem=true;
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r);mem=false}catch(e){mem=true}
+if(!S.sessions)S={sessions:[],cur:null};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const sess=id=>S.sessions.find(s=>s.id===id);
+const cls=s=>CL.filter(c=>!c.opt||s.moto);
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1400)}
+function ask(msg){return new Promise(res=>{$('dlgMsg').textContent=msg;$('dlg').classList.remove('hide');
+ const done=v=>{$('dlg').classList.add('hide');$('dlgYes').onclick=$('dlgNo').onclick=null;res(v)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false)})}
+
+function show(v){view=v;['vSetup','vCount','vRes'].forEach(x=>$(x).classList.toggle('hide',x!=='v'+v[0].toUpperCase()+v.slice(1)));$('cBar').classList.toggle('hide',v!=='count');
+ if(v==='setup'){renderSaved();hdr()} if(v==='count'){renderPad();tick()} if(v==='res')renderRes();window.scrollTo(0,0)}
+function hdr(){const s=S.cur&&sess(S.cur);
+ if(view==='count'&&s){$('hdrTitle').textContent=s.station||'Count';$('hdrInfo').innerHTML='<b>'+hm(Date.now())+'</b><br>'+esc(s.road||'')}
+ else{$('hdrTitle').textContent='Traffic counter';$('hdrInfo').innerHTML='<b>'+hm(Date.now())+'</b>'+(mem?'<br>not saving: storage blocked':'')}}
+
+/* ---------- setup ---------- */
+$('fDate').value=today();
+$('fRoadSel').innerHTML+=ROADS.map(r=>'<option>'+esc(r)+'</option>').join('')+'<option value="__other">Other (type the name)</option>';
+$('fRoadSel').addEventListener('change',()=>{const o=$('fRoadSel').value==='__other';$('fRoad').classList.toggle('hide',!o);if(o)$('fRoad').focus()});
+$('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=+b.dataset.m;
+ [...$('segMode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('wDirB').classList.toggle('hide',mode!==2);$('lDirA').textContent=mode===2?'Direction 1':'Direction'});
+const roadVal=()=>$('fRoadSel').value==='__other'?$('fRoad').value.trim():$('fRoadSel').value;
+$('btnStart').addEventListener('click',()=>{
+ const st=$('fStation').value.trim();if(!st){toast('Enter the station code');$('fStation').focus();return}
+ if(!roadVal()){toast('Select the road (or Other and type it)');$('fRoadSel').focus();return}
+ const a=$('fDirA').value.trim()||(mode===2?'Direction 1':'Direction 1'), b=$('fDirB').value.trim()||'Direction 2';
+ const s={id:Date.now().toString(36),station:st,road:roadVal(),loc:$('fLoc').value.trim(),counter:$('fCounter').value.trim(),date:$('fDate').value||today(),
+  dirs:mode===2?[a,b]:[a],moto:$('fMoto').checked,started:Date.now(),ended:null,ev:[]};
+ S.sessions.unshift(s);S.cur=s.id;save();wake();show('count')});
+function renderSaved(){const box=$('saved');
+ if(!S.sessions.length){box.innerHTML='<h2>Saved counts</h2><p class="note">None yet on this phone.</p>';return}
+ box.innerHTML='<h2>Saved counts on this phone</h2>'+S.sessions.map(s=>{const n=s.ev.length;
+  return '<div class="sv"><div><b>'+esc(s.station)+'</b> · '+esc(s.date)+' · '+esc(s.dirs.join(' / '))+'<br><span class="note">'+esc(s.road)+(s.counter?' · '+esc(s.counter):'')+' · '+n+' vehicles · '+(s.ended?'ended '+hm(s.ended):'<b>open</b>')+'</span></div><div class="acts">'+
+  (s.ended?'':'<button class="ghost" data-a="go" data-id="'+s.id+'">Continue</button>')+'<button class="ghost" data-a="res" data-id="'+s.id+'">Results</button><button class="ghost" data-a="del" data-id="'+s.id+'">Delete</button></div></div>'}).join('')}
+$('saved').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=sess(b.dataset.id);if(!s)return;
+ if(b.dataset.a==='go'){S.cur=s.id;save();wake();show('count')}
+ if(b.dataset.a==='res'){resId=s.id;show('res')}
+ if(b.dataset.a==='del'&&await ask('Delete the count for '+s.station+' on '+s.date+'? Export it first if you still need it.')){S.sessions=S.sessions.filter(x=>x!==s);if(S.cur===s.id)S.cur=null;save();renderSaved()}});
+
+/* ---------- counting ---------- */
+function counts(s,from){const o={};s.dirs.forEach((_,d)=>{o[d]={}});for(const [t,c,d] of s.ev){if(from&&t<from)continue;o[d][c]=(o[d][c]||0)+1}return o}
+function renderPad(){const s=sess(S.cur);if(!s){show('setup');return}
+ const two=s.dirs.length===2, cs=cls(s);
+ let h='';
+ if(two)h+='<div class="dirhead" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><span>'+esc(s.dirs[0])+'</span><span>'+esc(s.dirs[1])+'</span></div>';
+ else h+='<div class="dirhead"><span>'+esc(s.dirs[0])+'</span></div>';
+ let g='';
+ for(const c of cs){if(c.g!==g){if(g)h+='</div>';g=c.g;h+='<div class="grp">'+GN[g]+'</div><div class="grid" style="grid-template-columns:'+(two?'minmax(0,1fr) minmax(0,1fr)':'minmax(0,1fr) minmax(0,1fr)')+'">'}
+  if(two){for(let d=0;d<2;d++)h+=tile(c,d)}else h+=tile(c,0)}
+ h+='</div>';$('pad').innerHTML=h;upd()}
+function tile(c,d){return '<button type="button" class="t '+c.g+'" data-c="'+c.k+'" data-d="'+d+'" aria-label="'+esc(c.n)+'"><span class="n">'+esc(c.n)+'</span><span class="c" id="c_'+c.k+'_'+d+'">0</span><span class="d" id="d_'+c.k+'_'+d+'"></span></button>'}
+function upd(){const s=sess(S.cur);if(!s)return;const iv=ivStart(Date.now()), ci=counts(s,iv), cd=counts(s,new Date(new Date().setHours(0,0,0,0)).getTime());
+ let it=0;for(const c of cls(s))for(let d=0;d<s.dirs.length;d++){const a=$('c_'+c.k+'_'+d),b=$('d_'+c.k+'_'+d);if(!a)continue;a.textContent=ci[d][c.k]||0;b.textContent='today '+(cd[d][c.k]||0);it+=ci[d][c.k]||0}
+ $('ivTot').textContent=it+' this interval · '+s.ev.length+' in total'}
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('.t');if(!b)return;e.preventDefault();
+ const s=sess(S.cur);if(!s)return;s.ev.push([Date.now(),b.dataset.c,+b.dataset.d]);save();
+ try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}
+ b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');upd()});
+$('pad').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.t')){e.preventDefault();e.target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}});
+$('btnUndo').addEventListener('click',()=>{const s=sess(S.cur);if(!s||!s.ev.length){toast('Nothing to undo');return}
+ const [t,c,d]=s.ev.pop();save();upd();const n=CL.find(x=>x.k===c).n;toast('Removed: '+n+(s.dirs.length>1?' ('+s.dirs[d]+')':'')+' at '+hm(t))});
+$('btnRes').addEventListener('click',()=>{resId=S.cur;show('res')});
+$('btnEnd').addEventListener('click',async()=>{const s=sess(S.cur);if(!s)return;
+ if(await ask('End the count at '+s.station+'? You can still see and export the results.')){s.ended=Date.now();S.cur=null;save();resId=s.id;show('res')}});
+function tick(){if(view!=='count'){hdr();return}const now=Date.now(),iv=ivStart(now),end=iv+9e5,left=Math.max(0,end-now);
+ $('ivName').textContent=hm(iv)+'–'+hm(end);$('ivLeft').textContent=Math.floor(left/60000)+':'+pad2(Math.floor(left/1000)%60)+' left';
+ if(tick.iv&&tick.iv!==iv){toast('New interval '+hm(iv)+'–'+hm(end));try{navigator.vibrate&&navigator.vibrate([60,60,60])}catch(_){}}
+ tick.iv=iv;upd();hdr()}
+setInterval(tick,1000);
+let lock=null;async function wake(){try{if('wakeLock' in navigator){lock=await navigator.wakeLock.request('screen')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='count')wake()});
+
+/* ---------- results ---------- */
+function table(s){const cs=cls(s), rows={};
+ for(const [t,c,d] of s.ev){const iv=ivStart(t);const k=iv+'|'+d;(rows[k]=rows[k]||{iv,d,v:{}}).v[c]=(rows[k].v[c]||0)+1}
+ return {cs,list:Object.values(rows).sort((a,b)=>a.d-b.d||a.iv-b.iv)}}
+const sumK=(v,ks)=>ks.reduce((a,k)=>a+(v[k]||0),0);
+function renderRes(){const s=sess(resId);if(!s){show('setup');return}
+ const {cs,list}=table(s), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k);
+ $('resTitle').textContent='Results – '+s.station;
+ $('resSub').textContent=[s.road,s.loc,s.date,s.counter&&('counter: '+s.counter),s.ended?'ended '+hm(s.ended):'still open'].filter(Boolean).join(' · ');
+ const all={};for(const [,c] of s.ev)all[c]=(all[c]||0)+1;
+ $('kpi').innerHTML='<div><b>'+sumK(all,mot)+'</b><span>motorised vehicles</span></div><div><b>'+sumK(all,HEAVY.filter(k=>mot.includes(k)))+'</b><span>heavy vehicles (buses and trucks)</span></div><div><b>'+sumK(all,NMT)+'</b><span>non-motorised</span></div>';
+ let h='';
+ s.dirs.forEach((dn,d)=>{const L=list.filter(r=>r.d===d);
+  h+='<h3 style="margin:6px 0 6px;font-size:18px">'+esc(dn)+'</h3>';
+  if(!L.length){h+='<p class="note">No vehicles counted in this direction.</p>';return}
+  h+='<div class="scroll"><table><thead><tr><th class="name">Interval</th>'+cs.map(c=>'<th title="'+esc(c.n)+'">'+esc(c.s)+'</th>').join('')+'<th>Motorised</th><th>Heavy</th><th>Non-mot.</th></tr></thead><tbody>';
+  let hour=null,hv={},tv={};
+  const line=(lab,v,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td class="name">'+lab+'</td>'+cs.map(c=>'<td>'+(v[c.k]||0)+'</td>').join('')+'<td>'+sumK(v,mot)+'</td><td>'+sumK(v,HEAVY)+'</td><td>'+sumK(v,NMT)+'</td></tr>';
+  const flush=()=>{if(hour!==null)h+=line('Hour '+hm(hour)+'–'+hm(hour+36e5),hv,'hr');hv={}};
+  for(const r of L){const hs=new Date(r.iv);hs.setMinutes(0);const hk=hs.getTime();if(hk!==hour){flush();hour=hk}
+   h+=line((ymd(r.iv)!==s.date?ymd(r.iv)+' ':'')+hm(r.iv)+'–'+hm(r.iv+9e5),r.v);
+   for(const k in r.v){hv[k]=(hv[k]||0)+r.v[k];tv[k]=(tv[k]||0)+r.v[k]}}
+  flush();h+=line('Total',tv,'tot')+'</tbody></table></div>'});
+ $('tables').innerHTML=h;$('csvBox').value=csv(s);renderWA(s)}
+function csv(s){const {cs,list}=table(s), mot=cs.filter(c=>c.g!=='nmt').map(c=>c.k);
+ const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const head=['Station','Road','Location','Counter','Count_date','Direction','Interval_date','Interval_start','Interval_end',...cs.map(c=>c.h),'Total_motorised','Heavy_vehicles','Non_motorised'];
+ const out=[head.join(',')];
+ for(const r of list)out.push([s.station,s.road,s.loc||'',s.counter,s.date,s.dirs[r.d],ymd(r.iv),hm(r.iv),hm(r.iv+9e5),...cs.map(c=>r.v[c.k]||0),sumK(r.v,mot),sumK(r.v,HEAVY),sumK(r.v,NMT)].map(q).join(','));
+ return out.join('\n')+'\n'}
+const fname=s=>('Count_'+s.station+'_'+s.date+'_'+s.dirs.length+'dir').replace(/[^\w.-]+/g,'_')+'.csv';
+let DL=undefined;
+if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d},()=>{DL=null})}else DL=false;
+const DLMSG={declined:'Download cancelled',host_unavailable:'This app cannot save files – open the page in Chrome or use Copy CSV',
+ rate_limited:'A download prompt is already open – answer it, then try again',unavailable:'Download is not available here – use Copy CSV'};
+$('btnDl').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;const data=csv(s),fn=fname(s);
+ if(DL===false){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Saved '+fn)}catch(e){toast('Download blocked – use Copy CSV')}return}
+ if(DL===undefined){toast('Preparing download…');const t0=Date.now();while(DL===undefined&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,250))}
+ if(!DL){toast('Download is not available in this view – use Copy CSV');return}
+ try{const r=await DL.save({filename:fn,data});toast(r&&r.status==='saved'?'Saved '+fn:'Done')}
+ catch(e){toast(DLMSG[e&&e.code]||('Download failed ('+((e&&e.code)||'error')+') – use Copy CSV'))}});
+$('btnCopy').addEventListener('click',async()=>{const v=$('csvBox').value;
+ try{await navigator.clipboard.writeText(v);toast('CSV copied – paste it into WhatsApp or email')}
+ catch(e){$('csvBox').focus();$('csvBox').select();toast('Select all in the box below and copy')}});
+$('btnBack').addEventListener('click',()=>{const s=sess(resId);show(s&&!s.ended&&S.cur===s.id?'count':'setup')});
+
+function renderWA(s){const lines=csv(s).trimEnd().split('\n'),head=lines.shift(),parts=[];let cur=[];
+ const intro='Traffic count '+s.station+' – '+s.road+(s.loc?' ('+s.loc+')':'')+' – '+s.date+(s.counter?' – '+s.counter:'');
+ for(const l of lines){if(cur.length&&(head.length+cur.join('\n').length+l.length)>3000){parts.push(cur);cur=[]}cur.push(l)}
+ if(cur.length)parts.push(cur);
+ if(!parts.length){$('waBox').innerHTML='';return}
+ const n=parts.length;
+ $('waBox').innerHTML=(n>1?'<p class="note">The count is long, so it is sent in '+n+' WhatsApp messages – send all parts.</p>':'')+
+  parts.map((p,i)=>{const msg=intro+(n>1?' – part '+(i+1)+' of '+n:'')+'\n'+head+'\n'+p.join('\n');
+   return '<a href="https://wa.me/?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">'+(n>1?'WhatsApp part '+(i+1)+' of '+n:'Send by WhatsApp')+'</a>'}).join('')}
+const inClaude=!!(window.claude&&window.claude.use);
+if(inClaude||!navigator.share)$('btnShare').classList.add('hide');
+$('btnShare').addEventListener('click',async()=>{const s=sess(resId);if(!s)return;const data=csv(s),fn=fname(s),title='Traffic count '+s.station+' '+s.date;
+ try{const f=new File([data],fn,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title,text:title});
+  else await navigator.share({title,text:title+'\n'+data});toast('Shared')}
+ catch(e){if(e&&e.name==='AbortError')return;toast('Sharing not available – use WhatsApp or Copy CSV')}});
+if(!inClaude&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+
+show(S.cur&&sess(S.cur)&&!sess(S.cur).ended?'count':'setup');
+}
+</script>
+</body>
+</html>
